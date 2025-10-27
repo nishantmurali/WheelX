@@ -24,23 +24,42 @@
   <string>$(CURRENT_PROJECT_VERSION)</string>
   <key>LSRequiresIPhoneOS</key>
   <true/>
+
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>This app needs access to your ESP32 devices on the local network.</string>
+
   <key>NSAppTransportSecurity</key>
   <dict>
-      <key>NSExceptionDomains</key>
+    <key>NSAllowsArbitraryLoads</key>
+    <true/>
+    <key>NSExceptionDomains</key>
+    <dict>
+      <key>192.168.4.1</key>
       <dict>
-          <key>10.169.0.13</key>
-          <dict>
-              <key>NSExceptionAllowsInsecureHTTPLoads</key>
-              <true/>
-          </dict>
+        <key>NSExceptionAllowsInsecureHTTPLoads</key>
+        <true/>
+        <key>NSIncludesSubdomains</key>
+        <true/>
       </dict>
-      <key>NSAllowsArbitraryLoads</key>
-      <true/>
+      <key>192.168.4.10</key>
+      <dict>
+        <key>NSExceptionAllowsInsecureHTTPLoads</key>
+        <true/>
+        <key>NSIncludesSubdomains</key>
+        <true/>
+      </dict>
+    </dict>
   </dict>
+
+
   <key>NSLocationWhenInUseUsageDescription</key>
   <string></string>
   <key>UILaunchStoryboardName</key>
   <string>LaunchScreen</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>We use the microphone for voice control</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>We use speech recognition for wheelchair navigation</string>
   <key>UIRequiredDeviceCapabilities</key>
   <array>
     <string>arm64</string>

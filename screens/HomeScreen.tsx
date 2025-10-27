@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import BackgroundWrapper from '../components/BackgroundWrapper';
 import { useTheme } from '../context/ThemeContext';
 
-const ESP32_IP = 'http://10.250.149.119';
+const ESP32_IP = 'http://192.168.4.1';
 
 
 const DashboardScreen = () => {

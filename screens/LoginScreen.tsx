@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Button, StyleSheet, ImageBackground, TouchableOpacity } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  Button,
+  StyleSheet,
+  ImageBackground,
+  TouchableOpacity,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 type Props = {
   onLogin: () => void;
@@ -12,22 +19,14 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
   const [password, setPassword] = useState('');
   const navigation = useNavigation();
 
-  const handleLogin = async () => {
-    try {
-      const storedPassword = await AsyncStorage.getItem(username);
-      if (storedPassword && storedPassword === password) {
-        onLogin();
-      } else {
-        alert('Invalid credentials');
-      }
-    } catch (err) {
-      console.error(err);
-    }
+  // ✅ Always log in — no credential checks
+  const handleLogin = () => {
+    onLogin();
   };
 
   return (
-    <ImageBackground 
-      source={require('../assets/Loginbp.jpg')} 
+    <ImageBackground
+      source={require('../assets/Loginbp.jpg')}
       style={styles.backgroundImage}
       resizeMode="cover"
     >
@@ -60,9 +59,38 @@ const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 export default LoginScreen;
 
 const styles = StyleSheet.create({
-  backgroundImage: { flex: 1, justifyContent: 'center', alignItems: 'center', width: '100%', height: '100%' },
-  overlay: { padding: 20, borderRadius: 10, alignItems: 'center', width: '80%' },
-  title: { fontSize: 24, fontWeight: 'bold', color: 'white', marginBottom: 20 },
-  input: { width: '100%', height: 40, borderWidth: 1, borderColor: 'white', borderRadius: 5, paddingHorizontal: 10, marginBottom: 10, color: 'white' },
-  createAccountText: { color: 'white', marginTop: 10, textDecorationLine: 'underline' },
+  backgroundImage: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    height: '100%',
+  },
+  overlay: {
+    padding: 20,
+    borderRadius: 10,
+    alignItems: 'center',
+    width: '80%',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: 20,
+  },
+  input: {
+    width: '100%',
+    height: 40,
+    borderWidth: 1,
+    borderColor: 'white',
+    borderRadius: 5,
+    paddingHorizontal: 10,
+    marginBottom: 10,
+    color: 'white',
+  },
+  createAccountText: {
+    color: 'white',
+    marginTop: 10,
+    textDecorationLine: 'underline',
+  },
 });

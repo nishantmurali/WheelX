@@ -7,7 +7,7 @@ import { useTheme } from '../context/ThemeContext';
 const { width, height } = Dimensions.get('window');
 const loadingThreshold = Platform.OS === 'ios' ? 0.88 : 0.78;
 
-//Had a problem with displaying the camera view and found that disabling zoom works
+// Prevent zoom in WebView
 const JAVASCRIPT_TO_DISABLE_ZOOM = `
   (function() {
     const meta = document.createElement('meta');
@@ -17,58 +17,57 @@ const JAVASCRIPT_TO_DISABLE_ZOOM = `
   })();
 `;
 
-const ESP32_S3_IP = 'http://10.250.149.119'; //The IP produced by the ESP32-S3
+// ✅ Fixed IPs
+const ESP32_S3_IP = 'http://192.168.4.1';  // ESP32-S3 AP
+const ESP32_CAM_IP = 'http://192.168.4.10'; // ESP32-CAM stream
 
-export function LiveStreamingView() {
+export function RemoteControlScreen() {
   const [statusMessage, setStatusMessage] = useState('');
   const [progress, setProgress] = useState(0);
   const [isError, setIsError] = useState(false);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
 
-  const sendCommand = async (command) => {          //Fetches the command sent to the ESP32-S3's IP
+  // Send movement commands via GET request
+  const sendCommand = async (command: string) => {
     try {
-      await fetch(`${ESP32_S3_IP}/command`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: command,
-      });
-
-      const pretty = {
-        forward: 'Moving forward',
-        backward: 'Moving backward',
-        left: 'Turning left',
-        right: 'Turning right',
-        stop: 'Stopping motors',
+      await fetch(`${ESP32_S3_IP}/command?cmd=${command}`, { method: 'GET' });
+      const pretty: Record<string, string> = {
+        Forward: 'Moving forward',
+        Backward: 'Moving backward',
+        Left: 'Turning left',
+        Right: 'Turning right',
+        Stop: 'Stopping motors',
       };
-      setStatusMessage(pretty[command] || `Sent: ${command}`);  //Displaying the command recevied on the app
+      setStatusMessage(pretty[command] || `Sent: ${command}`);
     } catch (error) {
       console.error('Error sending command:', error);
       setStatusMessage('Failed to send command');
     }
   };
-  // Called when a directional button is pressed down
-  // Sends the specific movement command to the ESP32
-  const handleCommandPressIn = (command) => sendCommand(command);
-  // Called when a directional button is released
-  // Sends a 'stop' command to halt movement
-  const handleCommandPressOut = () => sendCommand('stop');
 
-  if (isError)
+  const handleCommandPressIn = (command: string) => sendCommand(command);
+  const handleCommandPressOut = () => sendCommand('Stop');
+
+  if (isError) {
     return (
       <Text style={{ color: 'red', fontSize: 18, fontWeight: 'bold', textAlign: 'center', marginTop: 50 }}>
         Error loading stream
       </Text>
     );
+  }
 
   return (
     <BackgroundWrapper>
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        <Text style={[styles.title, { color: isDark ? 'white' : 'black' }]}>Camera View</Text>
+        <Text style={[styles.title, { color: isDark ? 'white' : 'black' }]}>
+          Wheelchair Camera
+        </Text>
 
+        {/* ESP32-CAM stream */}
         <View style={styles.streamContainer}>
           <WebView
-            source={{ uri: 'http://10.250.94.71/' }}      //Uses WebView package to pull live stream for ESP32-CAM IP
+            source={{ uri: `${ESP32_CAM_IP}/` }}
             style={styles.streamVideo}
             javaScriptEnabled
             domStorageEnabled
@@ -76,7 +75,9 @@ export function LiveStreamingView() {
             mixedContentMode="always"
             onError={() => setIsError(true)}
             onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}
-            renderLoading={() => (progress < loadingThreshold ? <Text>Loading...</Text> : <></>)}
+            renderLoading={() =>
+              progress < loadingThreshold ? <Text>Loading...</Text> : <></>
+            }
             onLoad={() => console.log('Stream loaded successfully')}
             startInLoadingState
             bounces={false}
@@ -85,8 +86,12 @@ export function LiveStreamingView() {
           />
         </View>
 
-        {['↑', '← →', '↓'].map((labelRow, i) => ( // Render directional control buttons in three rows: Up, Left-Right, Down
+        <Text style={[styles.title, { color: isDark ? 'white' : 'black' }]}>
+          Remote Controls
+        </Text>
 
+        {/* Control buttons */}
+        {['↑', '← →', '↓'].map((labelRow, i) => (
           <View key={i} style={styles.buttonRow}>
             {labelRow.split(' ').map((label, j) => (
               <TouchableOpacity
@@ -98,28 +103,32 @@ export function LiveStreamingView() {
                     case '↓': handleCommandPressIn('backward'); break;
                     case '←': handleCommandPressIn('left'); break;
                     case '→': handleCommandPressIn('right'); break;
-                    default: break;
                   }
+
                 }}
                 onPressOut={handleCommandPressOut}
               >
-                <Text style={[styles.buttonText, { color: isDark ? 'white' : 'black' }]}>{label}</Text>
+                <Text style={[styles.buttonText, { color: isDark ? 'white' : 'black' }]}>
+                  {label}
+                </Text>
               </TouchableOpacity>
             ))}
           </View>
         ))}
 
-        {/* Live ESP32 status message */}
+        {/* Status Message */}
         <View style={{ paddingBottom: 40 }}>
-          <Text style={{
-            fontSize: 16,
-            padding: 10,
-            textAlign: 'center',
-            backgroundColor: isDark ? '#444' : '#eee',
-            color: isDark ? '#fff' : '#000',
-            borderRadius: 10,
-            overflow: 'hidden',
-          }}>
+          <Text
+            style={{
+              fontSize: 16,
+              padding: 10,
+              textAlign: 'center',
+              backgroundColor: isDark ? '#444' : '#eee',
+              color: isDark ? '#fff' : '#000',
+              borderRadius: 10,
+              overflow: 'hidden',
+            }}
+          >
             {statusMessage || 'Waiting for command...'}
           </Text>
         </View>
@@ -148,7 +157,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'gray',
   },
-  
   streamVideo: {
     flex: 1,
     alignSelf: 'stretch',
@@ -156,7 +164,6 @@ const styles = StyleSheet.create({
     borderColor: 'gray',
     backgroundColor: 'black',
   },
-  
   buttonRow: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -181,4 +188,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default LiveStreamingView;
+export default RemoteControlScreen;
